@@ -2,9 +2,9 @@
 import { useEffect, useState } from "react";
 
 export function usePath() {
-  const [path, setPath] = useState(() => window.location.pathname);
+  const [path, setPath] = useState(currentPath);
   useEffect(() => {
-    const f = () => setPath(window.location.pathname);
+    const f = () => setPath(currentPath());
     window.addEventListener("popstate", f);
     window.addEventListener("navigate", f);
     return () => { window.removeEventListener("popstate", f); window.removeEventListener("navigate", f); };
@@ -12,12 +12,23 @@ export function usePath() {
   return path;
 }
 
+function currentPath() {
+  const base = import.meta.env.BASE_URL;
+  const pathname = window.location.pathname;
+  const path = base !== "/" && pathname.startsWith(base)
+    ? `/${pathname.slice(base.length)}`
+    : pathname;
+  return path === "" ? "/" : path;
+}
+
 /** Go to a page ("/proof") or to a section on the home page ("/#how"). */
 export function navigate(to: string) {
   const [path, hash] = to.split("#");
   const target = path || "/";
-  if (window.location.pathname !== target) {
-    history.pushState(null, "", target + (hash ? `#${hash}` : ""));
+  const base = import.meta.env.BASE_URL;
+  const destination = `${base === "/" ? "" : base.slice(0, -1)}${target}`;
+  if (window.location.pathname !== destination) {
+    history.pushState(null, "", destination + (hash ? `#${hash}` : ""));
     window.dispatchEvent(new Event("navigate"));
     window.scrollTo(0, 0);
   }
